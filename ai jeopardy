@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Jeopardy (2 Games)</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#101a33;
+      --tile:#14224a;
+      --tile2:#0f1a3a;
+      --text:#eaf0ff;
+      --muted:#b8c6ff;
+      --gold:#ffd24a;
+      --red:#ff5a5f;
+      --green:#35d07f;
+      --stroke:rgba(255,255,255,.12);
+      --shadow:0 18px 45px rgba(0,0,0,.45);
+      --radius:18px;
+      --radius2:14px;
+      --font: system-ui,-apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--font);
+      background:radial-gradient(1200px 700px at 20% 0%, #1a2a5a 0%, rgba(26,42,90,0) 55%),
+                 radial-gradient(1000px 700px at 90% 20%, #3a1c6a 0%, rgba(58,28,106,0) 60%),
+                 var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    header{
+      padding:18px 16px 10px;
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .brand h1{
+      margin:0;
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .brand p{
+      margin:0;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.3;
+      max-width:70ch;
+    }
+    .controls{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .btn{
+      appearance:none;
+      border:1px solid var(--stroke);
+      background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:13px;
+      transition:transform .06s ease, border-color .15s ease, background .15s ease;
+      user-select:none;
+    }
+    .btn:hover{ border-color:rgba(255,255,255,.25) }
+    .btn:active{ transform:translateY(1px) }
+    .btn.primary{
+      border-color:rgba(255,210,74,.45);
+      background:linear-gradient(180deg, rgba(255,210,74,.22), rgba(255,210,74,.08));
+      color:var(--text);
+    }
+    .btn.danger{
+      border-color:rgba(255,90,95,.45);
+      background:linear-gradient(180deg, rgba(255,90,95,.22), rgba(255,90,95,.08));
+    }
+    .btn.good{
+      border-color:rgba(53,208,127,.45);
+      background:linear-gradient(180deg, rgba(53,208,127,.22), rgba(53,208,127,.08));
+    }
+
+    main{
+      padding:10px 14px 18px;
+      display:flex;
+      gap:14px;
+      flex-direction:column;
+      flex:1;
+    }
+
+    .toprow{
+      display:flex;
+      gap:14px;
+      flex-wrap:wrap;
+      align-items:stretch;
+    }
+
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--stroke);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+
+    .scoreboard{
+      padding:12px;
+      min-width:290px;
+      flex:1;
+    }
+    .scoreboard h2{
+      margin:0 0 10px;
+      font-size:14px;
+      color:var(--muted);
+      letter-spacing:.2px;
+      text-transform:uppercase;
+    }
+    .teams{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:10px;
+    }
+    .team{
+      padding:10px;
+      border-radius:14px;
+      border:1px solid var(--stroke);
+      background:rgba(16,26,51,.55);
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .team .row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+    }
+    .team input{
+      width:100%;
+      padding:9px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.18);
+      color:var(--text);
+      font-weight:700;
+      outline:none;
+    }
+    .team .score{
+      font-size:22px;
+      font-weight:900;
+      letter-spacing:.3px;
+      color:var(--gold);
+    }
+    .team .mini{
+      display:flex;
+      gap:8px;
+    }
+    .mini .btn{ padding:8px 10px; border-radius:10px; font-size:12px }
+
+    .status{
+      padding:12px 14px;
+      flex:2;
+      min-width:320px;
+    }
+    .status .line{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .badge{
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.3px;
+      text-transform:uppercase;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      color:var(--muted);
+      background:rgba(16,26,51,.55);
+    }
+    .status h2{
+      margin:10px 0 0;
+      font-size:15px;
+    }
+    .status p{
+      margin:6px 0 0;
+      color:var(--muted);
+      line-height:1.35;
+      font-size:13px;
+    }
+
+    .boardWrap{
+      padding:12px;
+    }
+    .boardHeader{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .boardHeader h2{
+      margin:0;
+      font-size:14px;
+      color:var(--muted);
+      letter-spacing:.2px;
+      text-transform:uppercase;
+    }
+    .boardHeader .right{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .small{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(5, minmax(130px,1fr));
+      gap:10px;
+    }
+    @media (max-width: 860px){
+      .grid{ grid-template-columns:repeat(2, minmax(140px,1fr)) }
+    }
+    @media (max-width: 420px){
+      .grid{ grid-template-columns:1fr }
+    }
+
+    .cat{
+      border-radius:var(--radius2);
+      border:1px solid var(--stroke);
+      overflow:hidden;
+      background:rgba(16,26,51,.45);
+      display:flex;
+      flex-direction:column;
+      min-height:250px;
+    }
+    .catTitle{
+      padding:10px 10px;
+      font-weight:900;
+      letter-spacing:.3px;
+      text-transform:uppercase;
+      font-size:12px;
+      background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02));
+      border-bottom:1px solid var(--stroke);
+      min-height:44px;
+      display:flex;
+      align-items:center;
+    }
+    .tiles{
+      display:grid;
+      grid-template-rows:repeat(5, 1fr);
+      gap:8px;
+      padding:10px;
+      flex:1;
+    }
+    .tile{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.16));
+      cursor:pointer;
+      user-select:none;
+      font-weight:950;
+      font-size:18px;
+      letter-spacing:.3px;
+      color:var(--gold);
+      min-height:52px;
+      position:relative;
+      transition:transform .06s ease, border-color .15s ease, filter .15s ease;
+    }
+    .tile:hover{ border-color:rgba(255,255,255,.25); filter:brightness(1.05) }
+    .tile:active{ transform:translateY(1px) }
+    .tile.used{
+      cursor:default;
+      color:rgba(255,210,74,.28);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.22));
+      border-color:rgba(255,255,255,.08);
+      filter:none;
+    }
+
+    /* Modal */
+    .modalBackdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.58);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index:50;
+    }
+    .modal{
+      width:min(860px, 100%);
+      border-radius:22px;
+      border:1px solid rgba(255,255,255,.18);
+      background:linear-gradient(180deg, rgba(16,26,51,.94), rgba(9,13,27,.94));
+      box-shadow:0 25px 90px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+    .modalTop{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px 14px;
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+    .modalTop .left{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .pill{
+      font-size:12px;
+      font-weight:900;
+      letter-spacing:.3px;
+      text-transform:uppercase;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.06);
+      color:var(--muted);
+    }
+    .pill.value{ color:var(--gold); border-color:rgba(255,210,74,.35); background:rgba(255,210,74,.10) }
+    .modalBody{
+      padding:18px 18px 12px;
+    }
+    .clue{
+      font-size:22px;
+      font-weight:900;
+      line-height:1.2;
+      letter-spacing:.2px;
+      margin:0;
+    }
+    .answer{
+      margin:12px 0 0;
+      font-size:18px;
+      font-weight:850;
+      color:rgba(255,255,255,.92);
+      display:none;
+    }
+    .hint{
+      margin:10px 0 0;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+    .modalBottom{
+      padding:12px 14px;
+      border-top:1px solid rgba(255,255,255,.12);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .modalBottom .left{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    }
+    .kbd{
+      font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size:12px;
+      border:1px solid rgba(255,255,255,.16);
+      border-bottom-color:rgba(255,255,255,.28);
+      padding:3px 6px;
+      border-radius:8px;
+      background:rgba(255,255,255,.06);
+      color:rgba(255,255,255,.88);
+    }
+
+    .footerNote{
+      color:var(--muted);
+      font-size:12px;
+      text-align:center;
+      padding:8px 12px 16px;
+    }
+    a{color:inherit}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AI Jeopardy (2 Games)</h1>
+      <p>
+        Click a tile to reveal the clue. Click again to reveal the Jeopardy-style response. Track points with the scoreboard.
+        Keyboard: <span class="kbd">Esc</span> close, <span class="kbd">Space</span> toggle answer.
+      </p>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="game1Btn">Game 1</button>
+      <button class="btn" id="game2Btn">Game 2</button>
+      <button class="btn" id="finalBtn">Final Jeopardy</button>
+      <button class="btn danger" id="resetBtn">Reset Board</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="toprow">
+      <section class="panel scoreboard">
+        <h2>Scoreboard</h2>
+        <div class="teams" id="teams"></div>
+      </section>
+
+      <section class="panel status">
+        <div class="line">
+          <div class="badge" id="gameBadge">GAME 1</div>
+          <div class="small" id="progressText">0 / 25 clues used</div>
+        </div>
+        <h2 id="statusTitle">Choose a clue!</h2>
+        <p id="statusSub">Tip: Keep it fun—players should answer in the form of a question.</p>
+      </section>
+    </div>
+
+    <section class="panel boardWrap">
+      <div class="boardHeader">
+        <h2 id="boardTitle">Board</h2>
+        <div class="right">
+          <span class="small">Share this file: <strong>jeopardy.html</strong></span>
+        </div>
+      </div>
+      <div class="grid" id="board"></div>
+    </section>
+
+    <div class="footerNote">
+      Made for a non-technical audience: double meanings + general knowledge hints while teaching AI concepts.
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div class="modalBackdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalClue">
+      <div class="modalTop">
+        <div class="left">
+          <span class="pill" id="modalCategory">Category</span>
+          <span class="pill value" id="modalValue">$100</span>
+        </div>
+        <button class="btn" id="closeModalBtn">Close</button>
+      </div>
+      <div class="modalBody">
+        <p class="clue" id="modalClue">Clue text</p>
+        <div class="answer" id="modalAnswer">What is ...</div>
+        <div class="hint" id="modalHint">Click “Reveal Answer” (or press Space) to show the Jeopardy response.</div>
+      </div>
+      <div class="modalBottom">
+        <div class="left">
+          <button class="btn good" id="revealBtn">Reveal Answer</button>
+          <button class="btn" id="markUsedBtn">Mark Used</button>
+        </div>
+        <div class="small">
+          Shortcut: <span class="kbd">Space</span> toggle answer • <span class="kbd">Esc</span> close
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/** ---------- Data ---------- **/
+const games = [
+  {
+    name: "GAME 1 — AI IN THE REAL WORLD",
+    final: {
+      category: "FINAL JEOPARDY",
+      clue: "This hypothetical future AI is smarter than all humans combined and could redesign its own intelligence.",
+      answer: "What is ASI (Artificial Superintelligence)?"
+    },
+    categories: [
+      {
+        title: "DOUBLE MEANINGS",
+        clues: [
+          { value: 100, clue: "This fluffy thing in the sky is also where your photos, Netflix, and AI tools secretly live.", answer: "What is the cloud / cloud computing?" },
+          { value: 200, clue: "The outer boundary of a cliff… and also computing done physically closer to you to reduce lag.", answer: "What is edge / edge computing?" },
+          { value: 300, clue: "A secret representative in a spy movie… or AI software that completes tasks on your behalf.", answer: "What is an agent / agentic AI?" },
+          { value: 400, clue: "A ghost can write one of these in your name… and AI can too.", answer: "What is ghostwriting?" },
+          { value: 500, clue: "Something that can mean a prison break… or tricking an AI into ignoring its safety rules.", answer: "What is a jailbreak?" }
+        ]
+      },
+      {
+        title: "HOW AI THINKS",
+        clues: [
+          { value: 100, clue: "When AI gives you an answer after thinking about your prompt, it is doing this. (Hint: Humans do this during exams.)", answer: "What is inference?" },
+          { value: 200, clue: "If an AI makes something up confidently — like inventing fake facts — it’s doing this, a word usually used for seeing things that aren’t there.", answer: "What is a hallucination?" },
+          { value: 300, clue: "This word usually means body mass — but in AI, they are the numbers that determine how important information is.", answer: "What are weights?" },
+          { value: 400, clue: "A human brain has neurons. AI imitates this with interconnected digital versions.", answer: "What is a neural network?" },
+          { value: 500, clue: "This architecture shares its name with robots in disguise, but it’s actually what powers modern chatbots like ChatGPT.", answer: "What is a transformer?" }
+        ]
+      },
+      {
+        title: "BIG NAMES IN AI",
+        clues: [
+          { value: 100, clue: "This OpenAI CEO shares his first name with a biblical prophet.", answer: "Who is Sam Altman?" },
+          { value: 200, clue: "This Tesla and SpaceX CEO often warns about AI dangers.", answer: "Who is Elon Musk?" },
+          { value: 300, clue: "Founder of Facebook, now leading AI efforts under a company renamed after the “metaverse.”", answer: "Who is Mark Zuckerberg?" },
+          { value: 400, clue: "CEO of Anthropic, the company behind Claude.", answer: "Who is Dario Amodei?" },
+          { value: 500, clue: "President of the European Commission who helped pass the EU AI Act.", answer: "Who is Ursula von der Leyen?" }
+        ]
+      },
+      {
+        title: "AI & SOCIETY",
+        clues: [
+          { value: 100, clue: "A government charges this on income or goods to raise revenue.", answer: "What is a tax?" },
+          { value: 200, clue: "Citing national security risks, Trump placed these restrictions on NVIDIA chips exported to places like China.", answer: "What are export bans / export controls?" },
+          { value: 300, clue: "This EU law regulates AI systems based on risk levels.", answer: "What is the EU AI Act?" },
+          { value: 400, clue: "When one company dominates a market so much it kills competition, like in the board game with properties and hotels.", answer: "What is a monopoly?" },
+          { value: 500, clue: "When countries compete to build the most powerful AI systems as fast as possible — like the nuclear race, but digital.", answer: "What is an AI arms race?" }
+        ]
+      },
+      {
+        title: "HARDWARE & MONEY",
+        clues: [
+          { value: 100, clue: "A physical building full of servers that power the cloud.", answer: "What is a data centre?" },
+          { value: 200, clue: "These tiny electronic components are essential for AI training and are often called “chips.”", answer: "What are semiconductors?" },
+          { value: 300, clue: "Investors love this metric — it measures profit compared to investment.", answer: "What is ROI (Return on Investment)?" },
+          { value: 400, clue: "When excitement around a new technology inflates its value beyond reality — like the dot-com era.", answer: "What is a bubble?" },
+          { value: 500, clue: "When AI development slows dramatically due to disappointment and lack of funding.", answer: "What is an AI winter?" }
+        ]
+      }
+    ]
+  },
+  {
+    name: "GAME 2 — THE FUTURE OF AI",
+    final: {
+      category: "FINAL JEOPARDY",
+      clue: "This term refers to AI systems that act autonomously to complete multi-step goals — like booking flights, writing code, and managing your calendar.",
+      answer: "What is agentic AI?"
+    },
+    categories: [
+      {
+        title: "TYPES OF AI",
+        clues: [
+          { value: 100, clue: "AI that creates images, text, music, and videos.", answer: "What is generative AI?" },
+          { value: 200, clue: "AI that learns patterns from data instead of being explicitly programmed.", answer: "What is machine learning?" },
+          { value: 300, clue: "Large AI systems trained on massive amounts of text, like ChatGPT.", answer: "What is an LLM (Large Language Model)?" },
+          { value: 400, clue: "AI with human-level intelligence across most tasks.", answer: "What is AGI (Artificial General Intelligence)?" },
+          { value: 500, clue: "A famous thought experiment where an AI tasked with making paperclips turns everything into… paperclips.", answer: "What is the paperclip problem?" }
+        ]
+      },
+      {
+        title: "WHEN AI ACTS HUMAN",
+        clues: [
+          { value: 100, clue: "Giving human traits to non-human things — like saying “my computer hates me.”", answer: "What is anthropomorphism?" },
+          { value: 200, clue: "When AI generates fake videos of people saying things they never said.", answer: "What is a deepfake?" },
+          { value: 300, clue: "When AI writes code based on “just the vibes” rather than strict engineering structure.", answer: "What is vibe coding?" },
+          { value: 400, clue: "When AI systems improve secretly using hidden or synthetic data behind the scenes.", answer: "What is shadow training?" },
+          { value: 500, clue: "When excessive AI-generated content floods the internet and reduces content quality.", answer: "What is brain rot?" }
+        ]
+      },
+      {
+        title: "INSIDE THE MACHINE",
+        clues: [
+          { value: 100, clue: "A system that sorts things into categories — like spam vs. not spam.", answer: "What is a classifier?" },
+          { value: 200, clue: "When an AI system remembers past context in a conversation.", answer: "What is memory?" },
+          { value: 300, clue: "The tiny silicon component that powers AI computation.", answer: "What is a chip?" },
+          { value: 400, clue: "A digital bridge that allows one software system to talk to another.", answer: "What is an API?" },
+          { value: 500, clue: "Cooling is essential in data centres because AI training generates massive amounts of this.", answer: "What is heat?" }
+        ]
+      },
+      {
+        title: "COMPANIES & POWER",
+        clues: [
+          { value: 100, clue: "The company formerly known as Facebook.", answer: "What is Meta?" },
+          { value: 200, clue: "This company is known for government data analytics and defense contracts.", answer: "What is Palantir?" },
+          { value: 300, clue: "An AI model developed by Anthropic.", answer: "What is Claude?" },
+          { value: 400, clue: "This chatbot became the fastest-growing consumer app in history.", answer: "What is ChatGPT?" },
+          { value: 500, clue: "Making AI code publicly available so anyone can use or modify it.", answer: "What is open source?" }
+        ]
+      },
+      {
+        title: "ECONOMICS & STRATEGY",
+        clues: [
+          { value: 100, clue: "Doing a task automatically instead of manually.", answer: "What is automation?" },
+          { value: 200, clue: "A business strategy term meaning removing waste and maximizing efficiency.", answer: "What is lean?" },
+          { value: 300, clue: "When AI systems are used strategically in warfare, finance, and geopolitics.", answer: "What is strategic AI deployment?" },
+          { value: 400, clue: "The competition between companies racing to build the most advanced AI models.", answer: "What is an AI race?" },
+          { value: 500, clue: "The fear that advanced AI could replace many human jobs.", answer: "What is technological unemployment?" }
+        ]
+      }
+    ]
+  }
+];
+
+const values = [100,200,300,400,500];
+
+/** ---------- State ---------- **/
+let currentGameIndex = 0;
+let used = {}; // key -> true
+let modalState = { open:false, key:null, showAnswer:false };
+
+const STORAGE_KEY = "ai_jeopardy_v1";
+
+/** ---------- Helpers ---------- **/
+function keyFor(gameIdx, catIdx, rowIdx){
+  return `${gameIdx}:${catIdx}:${rowIdx}`;
+}
+function save(){
+  const state = {
+    currentGameIndex,
+    used,
+    teams: getTeamsState()
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const state = JSON.parse(raw);
+    if(typeof state.currentGameIndex === "number") currentGameIndex = state.currentGameIndex;
+    if(state.used && typeof state.used === "object") used = state.used;
+    if(state.teams) setTeamsState(state.teams);
+  }catch(e){}
+}
+function countUsedInGame(gameIdx){
+  const base = `${gameIdx}:`;
+  return Object.keys(used).filter(k => used[k] && k.startsWith(base)).length;
+}
+function setStatus(title, sub){
+  document.getElementById("statusTitle").textContent = title;
+  document.getElementById("statusSub").textContent = sub;
+}
+function formatMoney(v){ return `$${v}`; }
+
+/** ---------- Scoreboard ---------- **/
+const teamCount = 4; // easy to change
+let teamScores = new Array(teamCount).fill(0);
+let teamNames  = ["Team 1","Team 2","Team 3","Team 4"];
+
+function renderTeams(){
+  const wrap = document.getElementById("teams");
+  wrap.innerHTML = "";
+  for(let i=0;i<teamCount;i++){
+    const div = document.createElement("div");
+    div.className = "team";
+    div.innerHTML = `
+      <input aria-label="Team name" value="${escapeHtml(teamNames[i])}" data-teamname="${i}" />
+      <div class="row">
+        <div class="score" id="score-${i}">${teamScores[i]}</div>
+        <div class="mini">
+          <button class="btn danger" data-dec="${i}">-</button>
+          <button class="btn good" data-inc="${i}">+</button>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(div);
+  }
+
+  wrap.querySelectorAll("button[data-inc]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const i = Number(btn.dataset.inc);
+      teamScores[i] += 100;
+      updateTeamScore(i);
+      save();
+    });
+  });
+  wrap.querySelectorAll("button[data-dec]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const i = Number(btn.dataset.dec);
+      teamScores[i] -= 100;
+      updateTeamScore(i);
+      save();
+    });
+  });
+  wrap.querySelectorAll("input[data-teamname]").forEach(inp=>{
+    inp.addEventListener("input", ()=>{
+      const i = Number(inp.dataset.teamname);
+      teamNames[i] = inp.value || `Team ${i+1}`;
+      save();
+    });
+  });
+}
+function updateTeamScore(i){
+  const el = document.getElementById(`score-${i}`);
+  if(el) el.textContent = teamScores[i];
+}
+function getTeamsState(){
+  return { teamScores, teamNames };
+}
+function setTeamsState(state){
+  if(Array.isArray(state.teamScores)) teamScores = state.teamScores.slice(0,teamCount).concat(new Array(teamCount).fill(0)).slice(0,teamCount);
+  if(Array.isArray(state.teamNames)) teamNames = state.teamNames.slice(0,teamCount).concat(["Team 1","Team 2","Team 3","Team 4"]).slice(0,teamCount);
+}
+
+/** ---------- Board ---------- **/
+function renderBoard(){
+  const game = games[currentGameIndex];
+  document.getElementById("gameBadge").textContent = `GAME ${currentGameIndex+1}`;
+  document.getElementById("boardTitle").textContent = game.name;
+
+  const usedCount = countUsedInGame(currentGameIndex);
+  document.getElementById("progressText").textContent = `${usedCount} / 25 clues used`;
+
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+
+  game.categories.forEach((cat, catIdx)=>{
+    const catDiv = document.createElement("div");
+    catDiv.className = "cat";
+
+    const title = document.createElement("div");
+    title.className = "catTitle";
+    title.textContent = cat.title;
+    catDiv.appendChild(title);
+
+    const tiles = document.createElement("div");
+    tiles.className = "tiles";
+
+    cat.clues.forEach((cl, rowIdx)=>{
+      const k = keyFor(currentGameIndex, catIdx, rowIdx);
+      const t = document.createElement("div");
+      t.className = "tile" + (used[k] ? " used" : "");
+      t.textContent = formatMoney(cl.value);
+      t.setAttribute("role","button");
+      t.setAttribute("tabindex","0");
+      t.addEventListener("click", ()=> openClue(currentGameIndex, catIdx, rowIdx));
+      t.addEventListener("keydown", (e)=>{
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault();
+          openClue(currentGameIndex, catIdx, rowIdx);
+        }
+      });
+      tiles.appendChild(t);
+    });
+
+    catDiv.appendChild(tiles);
+    board.appendChild(catDiv);
+  });
+}
+
+/** ---------- Modal ---------- **/
+function openClue(gameIdx, catIdx, rowIdx){
+  const game = games[gameIdx];
+  const cat = game.categories[catIdx];
+  const cl = cat.clues[rowIdx];
+  const k = keyFor(gameIdx, catIdx, rowIdx);
+
+  modalState = { open:true, key:k, showAnswer:false, gameIdx, catIdx, rowIdx };
+
+  document.getElementById("modalCategory").textContent = cat.title;
+  document.getElementById("modalValue").textContent = formatMoney(cl.value);
+  document.getElementById("modalClue").textContent = cl.clue;
+  document.getElementById("modalAnswer").textContent = cl.answer;
+
+  document.getElementById("modalAnswer").style.display = "none";
+  document.getElementById("revealBtn").textContent = "Reveal Answer";
+
+  document.getElementById("markUsedBtn").textContent = used[k] ? "Unmark Used" : "Mark Used";
+  document.getElementById("modalBackdrop").style.display = "flex";
+  document.getElementById("modalBackdrop").setAttribute("aria-hidden","false");
+
+  setStatus(`${cat.title} — ${formatMoney(cl.value)}`, "Click again (or Space) to reveal the Jeopardy response.");
+}
+
+function closeModal(){
+  modalState.open = false;
+  document.getElementById("modalBackdrop").style.display = "none";
+  document.getElementById("modalBackdrop").setAttribute("aria-hidden","true");
+}
+
+function toggleAnswer(){
+  if(!modalState.open) return;
+  modalState.showAnswer = !modalState.showAnswer;
+  const ans = document.getElementById("modalAnswer");
+  ans.style.display = modalState.showAnswer ? "block" : "none";
+  document.getElementById("revealBtn").textContent = modalState.showAnswer ? "Hide Answer" : "Reveal Answer";
+}
+
+function toggleUsed(){
+  if(!modalState.open) return;
+  const k = modalState.key;
+  used[k] = !used[k];
+  document.getElementById("markUsedBtn").textContent = used[k] ? "Unmark Used" : "Mark Used";
+
+  // update progress + board
+  renderBoard();
+  save();
+}
+
+/** ---------- Final Jeopardy ---------- **/
+function openFinal(){
+  const game = games[currentGameIndex];
+  const fin = game.final;
+
+  modalState = { open:true, key:null, showAnswer:false, isFinal:true };
+
+  document.getElementById("modalCategory").textContent = fin.category;
+  document.getElementById("modalValue").textContent = "WAGER";
+  document.getElementById("modalClue").textContent = fin.clue;
+  document.getElementById("modalAnswer").textContent = fin.answer;
+
+  document.getElementById("modalAnswer").style.display = "none";
+  document.getElementById("revealBtn").textContent = "Reveal Answer";
+  document.getElementById("markUsedBtn").textContent = "Close";
+
+  document.getElementById("modalBackdrop").style.display = "flex";
+  document.getElementById("modalBackdrop").setAttribute("aria-hidden","false");
+
+  setStatus("Final Jeopardy", "Let teams wager points, then reveal the response.");
+}
+
+/** ---------- Reset ---------- **/
+function resetBoard(){
+  used = {};
+  save();
+  renderBoard();
+  setStatus("Board reset.", "All tiles are available again.");
+}
+
+/** ---------- Events ---------- **/
+document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+document.getElementById("modalBackdrop").addEventListener("click", (e)=>{
+  if(e.target.id === "modalBackdrop") closeModal();
+});
+document.getElementById("revealBtn").addEventListener("click", toggleAnswer);
+document.getElementById("markUsedBtn").addEventListener("click", ()=>{
+  if(modalState.isFinal) return closeModal();
+  toggleUsed();
+});
+document.getElementById("game1Btn").addEventListener("click", ()=>{
+  currentGameIndex = 0;
+  save();
+  renderBoard();
+  setStatus("Game 1 loaded.", "Pick any clue to begin.");
+});
+document.getElementById("game2Btn").addEventListener("click", ()=>{
+  currentGameIndex = 1;
+  save();
+  renderBoard();
+  setStatus("Game 2 loaded.", "Pick any clue to begin.");
+});
+document.getElementById("finalBtn").addEventListener("click", openFinal);
+document.getElementById("resetBtn").addEventListener("click", resetBoard);
+
+document.addEventListener("keydown", (e)=>{
+  if(!modalState.open) return;
+  if(e.key === "Escape") closeModal();
+  if(e.key === " "){
+    e.preventDefault();
+    toggleAnswer();
+  }
+});
+
+/** ---------- Utils ---------- **/
+function escapeHtml(str){
+  return String(str)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+/** ---------- Init ---------- **/
+renderTeams();
+load();
+renderTeams(); // re-render after load to show stored names/scores
+renderBoard();
+setStatus("Ready!", "Choose Game 1 or Game 2, then click a tile.");
+</script>
+</body>
+</html>
